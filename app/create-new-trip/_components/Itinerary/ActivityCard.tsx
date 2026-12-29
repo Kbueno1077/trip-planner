@@ -15,24 +15,35 @@ import { useEffect, useState } from "react";
 
 interface ActivityCardProps {
   activity: Activity;
+  loadPhoto?: boolean;
 }
 
-export function ActivityCard({ activity }: ActivityCardProps) {
+export function ActivityCard({ activity, loadPhoto = true }: ActivityCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
-  const getGooglePlaceDetails = async () => {
-    setIsLoading(true);
-    const response = await axios.post("/api/google-place-details", {
-      placeName: activity.place_name,
-    });
-    setPhotoUrl(response.data.photo);
-    setIsLoading(false);
-  };
+  const placeName = activity.place_name;
 
   useEffect(() => {
-    getGooglePlaceDetails();
-  }, []);
+    if (!loadPhoto) return;
+
+    const controller = new AbortController();
+    setIsLoading(true);
+    axios.post<{ photo: string | null }>(
+      "/api/google-place-details",
+      { placeName },
+      { signal: controller.signal },
+    )
+      .then((response) => setPhotoUrl(response.data.photo))
+      .catch(() => {
+        if (!controller.signal.aborted) setPhotoUrl(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [loadPhoto, placeName]);
 
   return (
     <div className="group bg-white border max-w-[300px] min-w-[260px] border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 hover:-translate-y-1 h-[400px] flex flex-col">

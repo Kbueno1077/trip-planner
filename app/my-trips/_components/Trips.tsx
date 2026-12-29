@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -11,38 +10,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTripDetailContext } from "@/context/TripDetailContext";
-import { useUserContext } from "@/context/UserDetailContext";
-import { api } from "@/convex/_generated/api";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
-import type { TripPlan } from "@/types/trip_details";
-import { useQuery } from "convex/react";
+import { useSavedTrips, type SavedTrip } from "@/hooks/use-saved-trips";
 import { ArrowRight, Calendar, DollarSign, Users } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-
-type TripDoc = Omit<Doc<"tripDetails">, "tripDetail" | "uid"> & {
-  tripDetail: TripPlan;
-  uid: Id<"users">;
-};
+import { useEffect, useRef, useState } from "react";
 
 function Trips() {
   const router = useRouter();
-  const { userDetails } = useUserContext();
-  const { setTripDetails } = useTripDetailContext();
-
-  const trips = useQuery(
-    api.tripDetails.getUserTrips,
-    userDetails ? { userId: userDetails._id } : "skip",
-  ) as TripDoc[] | undefined;
-
-  const isLoading = !userDetails || trips === undefined;
-
-  const sortedTrips = useMemo(() => {
-    if (!trips) return [] as TripDoc[];
-    return trips;
-  }, [trips]);
+  const { trips, isLoading } = useSavedTrips();
 
   const [photoByDestination, setPhotoByDestination] = useState<
     Record<string, string>
@@ -76,8 +52,8 @@ function Trips() {
       }
     }
 
-    sortedTrips.forEach((t) => {
-      const dest = t.tripDetail?.destination;
+    trips.forEach((trip) => {
+      const dest = trip.destination;
       if (!dest) return;
       if (photoByDestination[dest]) return;
       if (isFetchingRef.current[dest]) return;
@@ -86,21 +62,16 @@ function Trips() {
 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortedTrips]);
+  }, [trips]);
 
-  const handleOpenTrip = (trip: TripDoc) => {
-    router.push(`/view/${trip._id}`);
-  };
-
-  const handleCreateNewTrip = () => {
-    setTripDetails(null);
-    router.push("/create-new-trip");
+  const handleOpenTrip = (trip: SavedTrip) => {
+    router.push(`/view/${trip.id}`);
   };
 
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 2 }).map((_, i) => (
           <Card key={i}>
             <CardHeader>
               <Skeleton className="h-5 w-3/5" />
@@ -119,32 +90,18 @@ function Trips() {
     );
   }
 
-  if (!sortedTrips.length) {
-    return (
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle>No trips yet</CardTitle>
-          <CardDescription>
-            Start planning your next adventure by creating a new trip.
-          </CardDescription>
-        </CardHeader>
-        <CardFooter className="justify-center">
-          <Button onClick={handleCreateNewTrip}>Create your first trip</Button>
-        </CardFooter>
-      </Card>
-    );
-  }
+  if (!trips.length) return null;
 
   return (
-    <div>
+    <section className="mt-10" aria-labelledby="saved-trips-heading">
+      <h2 id="saved-trips-heading" className="mb-4 text-xl font-semibold">Saved trips</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {sortedTrips.map((trip) => {
-          const plan = trip.tripDetail;
-          const destination = plan?.destination ?? "Unknown";
-          const origin = plan?.origin ?? "";
-          const duration = plan?.duration ?? "";
-          const groupSize = plan?.group_size ?? "";
-          const budget = plan?.budget ?? "";
+        {trips.map((trip) => {
+          const destination = trip.destination ?? "Unknown";
+          const origin = trip.origin ?? "";
+          const duration = trip.duration ?? "";
+          const groupSize = trip.group_size ?? "";
+          const budget = trip.budget ?? "";
 
           const photoUrl = destination
             ? photoByDestination[destination]
@@ -152,7 +109,7 @@ function Trips() {
 
           return (
             <Card
-              key={trip._id}
+              key={trip.id}
               className="cursor-pointer transition hover:shadow-md p-2"
               onClick={() => handleOpenTrip(trip)}
             >
@@ -205,7 +162,7 @@ function Trips() {
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
 

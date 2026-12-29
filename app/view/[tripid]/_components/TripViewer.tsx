@@ -1,6 +1,5 @@
 "use client";
 
-import GlobalMap from "@/app/create-new-trip/_components/GlobalMap/GlobalMap";
 import { DayActivities } from "@/app/create-new-trip/_components/Itinerary/DayActivities";
 import { HotelsSection } from "@/app/create-new-trip/_components/Itinerary/HotelsSection";
 import {
@@ -12,47 +11,30 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timeline } from "@/components/ui/timeline";
 import { useTripDetailContext } from "@/context/TripDetailContext";
-import { useUserContext } from "@/context/UserDetailContext";
-import { api } from "@/convex/_generated/api";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import { demoTripPhoto } from "@/data/mockResult";
+import { useSavedTrips } from "@/hooks/use-saved-trips";
 import type { TripPlan } from "@/types/trip_details";
-import { useQuery } from "convex/react";
 import Image from "next/image";
 import React from "react";
 import MapPopup from "./MapPopup";
 
-type TripDoc = Omit<Doc<"tripDetails">, "tripDetail" | "uid"> & {
-  tripDetail: TripPlan;
-  uid: Id<"users">;
-};
-
 interface TripViewerProps {
   tripId: string;
+  sampleTrip?: TripPlan;
 }
 
-export function TripViewer({ tripId }: TripViewerProps) {
-  const { userDetails } = useUserContext();
+export function TripViewer({ tripId, sampleTrip }: TripViewerProps) {
+  const { trips, isLoading } = useSavedTrips();
   const { setTripDetails } = useTripDetailContext();
-  const [isMapOpen, setIsMapOpen] = React.useState(false);
-
-  const trips = useQuery(
-    api.tripDetails.getTripById,
-    userDetails
-      ? { userId: userDetails._id, tripId: tripId as Id<"tripDetails"> }
-      : "skip",
-  ) as TripDoc[] | undefined;
-
-  const trip = trips?.[0];
+  const tripDetails = sampleTrip ?? trips.find((trip) => trip.id === tripId);
 
   React.useEffect(() => {
-    if (trip) {
-      setTripDetails(trip.tripDetail);
+    if (tripDetails) {
+      setTripDetails(tripDetails);
     }
-  }, [trip]);
+  }, [tripDetails, setTripDetails]);
 
-  const isLoading = !userDetails || trips === undefined;
-
-  if (isLoading) {
+  if (isLoading && !sampleTrip) {
     return (
       <div className="w-full">
         <div className="relative h-48 md:h-64 w-full overflow-hidden">
@@ -74,15 +56,14 @@ export function TripViewer({ tripId }: TripViewerProps) {
     );
   }
 
-  if (!trip) {
+  if (!tripDetails) {
     return (
       <div className="max-w-7xl mx-auto py-20 px-4">
         <Card>
           <CardHeader className="text-center">
             <CardTitle>Trip not found</CardTitle>
             <CardDescription>
-              The trip you&apos;re looking for doesn&apos;t exist or you
-              don&apos;t have access to it.
+              This trip isn&apos;t saved in this browser.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -90,41 +71,46 @@ export function TripViewer({ tripId }: TripViewerProps) {
     );
   }
 
-  const tripDetails = trip.tripDetail;
-
   const data = [
     {
       title: "Hotels",
-      content: <HotelsSection hotels={tripDetails.hotels} />,
+      content: <HotelsSection hotels={tripDetails.hotels} loadPhotos={!sampleTrip} />,
     },
     ...tripDetails.itinerary.map((dayData) => ({
       title: `Day ${dayData.day}`,
-      content: <DayActivities activities={dayData.activities} />,
+      content: <DayActivities activities={dayData.activities} loadPhotos={!sampleTrip} />,
     })),
   ];
 
   return (
-    <HeroItinerary tripDestination={tripDetails.destination}>
+    <HeroItinerary
+      tripDestination={tripDetails.destination}
+      coverPhoto={sampleTrip ? demoTripPhoto : undefined}
+    >
       <div className="w-full px-4 py-8">
         <Timeline data={data} tripDetails={tripDetails} />
       </div>
 
-      <MapPopup />
+      {process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN && <MapPopup />}
     </HeroItinerary>
   );
 }
 
 function HeroItinerary({
   tripDestination,
+  coverPhoto,
   children,
 }: {
   tripDestination: string;
+  coverPhoto?: string;
   children: React.ReactNode;
 }) {
   const [photoUrl, setPhotoUrl] = React.useState<string | null>(null);
-  const [loading, setLoading] = React.useState<boolean>(true);
+  const [loading, setLoading] = React.useState(!coverPhoto);
 
   React.useEffect(() => {
+    if (coverPhoto) return;
+
     let isMounted = true;
     const controller = new AbortController();
     async function run() {
@@ -150,21 +136,24 @@ function HeroItinerary({
       isMounted = false;
       controller.abort();
     };
-  }, [tripDestination]);
+  }, [coverPhoto, tripDestination]);
+
+  const imageSrc = coverPhoto ?? photoUrl;
 
   return (
     <div className="w-full">
       <div className="relative h-64 md:h-96 w-full overflow-hidden">
-        {loading ? (
-          <Skeleton className="absolute inset-0 h-full w-full" />
-        ) : photoUrl ? (
+        {imageSrc ? (
           <Image
-            src={photoUrl}
-            alt={`${tripDestination} hero image`}
+            src={imageSrc}
+            alt=""
             fill
+            sizes="100vw"
             className="object-cover"
             priority={false}
           />
+        ) : loading ? (
+          <Skeleton className="absolute inset-0 h-full w-full" />
         ) : (
           <div className="absolute inset-0 bg-muted" />
         )}

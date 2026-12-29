@@ -1,11 +1,12 @@
 import { TripPlan } from "@/types/trip_details";
 
-export const mockResult: TripPlan = {
-  destination: "France",
-  duration: "5",
+export const demoTrip = {
+  id: "demo-paris",
+  destination: "Paris, France",
+  duration: "5 days",
   origin: "Miami",
   budget: "Moderate",
-  group_size: "1",
+  group_size: "Solo",
   hotels: [
     {
       hotel_name: "Hotel Saint-André des Arts",
@@ -265,4 +266,6 @@ export const mockResult: TripPlan = {
       ],
     },
   ],
-};
+} satisfies TripPlan & { id: string };
+
+export const demoTripPhoto = "/trip.jpg";

@@ -1,9 +1,7 @@
-import { PRO_PLAN_ID } from "@/lib/utils";
 import { openai } from "@ai-sdk/openai";
-import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextRequest } from "next/server";
 
-import { aj } from "@/arcject/config";
+import { aj, checkRequest } from "@/arcject/config";
 import {
   convertToModelMessages,
   InferUITools,
@@ -16,6 +14,8 @@ import {
 } from "ai";
 import { z } from "zod";
 import { prompt } from "./_components/prompt";
+
+const CHAT_ERROR_MESSAGE = "Trip chat couldn’t respond. Please try again.";
 
 const tools = {
   showBudgetUI: tool({
@@ -113,64 +113,41 @@ export type ChatMessages = UIMessage<ChatTools, UIDataTypes>;
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await currentUser();
-    const { has } = await auth();
-    const hasPremiumAccess = has({ plan: PRO_PLAN_ID });
-
-    const decision = await aj.protect(req, {
-      requested: 5,
-      userId: user?.primaryEmailAddress?.emailAddress ?? "",
-    });
-
-    if (!hasPremiumAccess && decision.reason.isRateLimit()) {
-      return new Response(
-        JSON.stringify({
-          error: "Too Many Requests",
-          message:
-            "You have reached the rate limit for today. Please try again tomorrow.",
-        }),
-        {
-          status: 429,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+    const blocked = await checkRequest(aj, req, 1);
+    if (blocked) {
+      return new Response(blocked.message, { status: blocked.status });
     }
 
     const body = await req.json();
     const messages = body?.messages ?? [];
 
-    const result = await streamText({
-      model: openai("gpt-4.1-mini"),
+    const result = streamText({
+      model: openai.responses("gpt-6-luna"),
+      providerOptions: {
+        openai: {
+          reasoningEffort: "none",
+          parallelToolCalls: false,
+        },
+      },
       tools,
       system: prompt,
       experimental_transform: smoothStream({ chunking: "word" }),
       toolChoice: "auto",
       messages: convertToModelMessages(messages, {
         ignoreIncompleteToolCalls: true,
-        tools: tools,
+        tools,
       }),
       stopWhen: stepCountIs(2),
-      onStepFinish(stepFinished) {
-        console.log("Step finished:", stepFinished);
+      onError({ error }) {
+        console.error("OpenAI chat stream failed:", error);
       },
     });
 
-    const steps = result.steps;
-    const allToolCalls = (await steps).flatMap((step) => step.toolCalls);
-    console.log("🚀 ~ POST ~ allToolCalls:", allToolCalls);
-
-    return result.toUIMessageStreamResponse();
+    return result.toUIMessageStreamResponse({
+      onError: () => CHAT_ERROR_MESSAGE,
+    });
   } catch (error: unknown) {
-    console.error("Error in Gemini AI route:", error);
-    return new Response(
-      JSON.stringify({
-        error: String(error),
-        message: "Sorry, something went wrong. Please try again.",
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+    console.error("OpenAI chat request failed:", error);
+    return new Response(CHAT_ERROR_MESSAGE, { status: 500 });
   }
 }

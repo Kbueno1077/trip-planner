@@ -12,6 +12,3 @@ export function generateUUID(): string {
     return v.toString(16);
   });
 }
-
-export const PRO_PLAN_ID = "pro";
-export const FREE_PLAN_ID = "free";

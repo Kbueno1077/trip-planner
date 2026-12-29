@@ -1,19 +1,28 @@
+import { checkRequest, placesProtection } from "@/arcject/config";
 import axios from "axios";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
-  const { placeName } = await request.json();
-
   const BASE_URL = "https://places.googleapis.com/v1/places:searchText";
 
   const headers = {
     "Content-Type": "application/json",
     "X-Goog-Api-Key": process.env.GOOGLE_MAPS_API_KEY,
     "X-Goog-FieldMask":
-      "places.photos,places.displayName,places.id,places.formattedAddress",
+      "places.photos.name",
   };
 
   try {
+    const blocked = await checkRequest(placesProtection, request, 1);
+    if (blocked) {
+      return NextResponse.json({ message: blocked.message }, { status: blocked.status });
+    }
+
+    const { placeName } = await request.json();
+    if (typeof placeName !== "string" || !placeName.trim()) {
+      return NextResponse.json({ photo: null }, { status: 400 });
+    }
+
     const result = await axios.post(
       BASE_URL,
       {
@@ -37,13 +46,19 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const PHOTO_URL = `https://places.googleapis.com/v1/${placeRefName}/media?maxHeightPx=1000&maxWidthPx=1000&key=${process.env.GOOGLE_MAPS_API_KEY}`;
-
-    return NextResponse.json({
-      photo: PHOTO_URL,
-    });
+    const media = await axios.get<{ photoUri?: string }>(
+      `https://places.googleapis.com/v1/${placeRefName}/media`,
+      {
+        headers: { "X-Goog-Api-Key": process.env.GOOGLE_MAPS_API_KEY },
+        params: { maxHeightPx: 1000, maxWidthPx: 1000, skipHttpRedirect: true },
+      },
+    );
+    return NextResponse.json({ photo: media.data.photoUri ?? null });
   } catch (error) {
-    console.error("error in google place details route:", error);
+    console.error(
+      "Google place photo lookup failed:",
+      axios.isAxiosError(error) ? error.response?.status ?? error.code : error,
+    );
     return NextResponse.json(
       { error: "Failed to fetch place details" },
       { status: 500 },

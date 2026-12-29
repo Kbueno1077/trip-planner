@@ -6,12 +6,9 @@ import {
   ArcTimelineItem,
 } from "@/components/magicui/arc-timeline";
 import { BentoCard, BentoGrid } from "@/components/magicui/bento-grid";
-import NumberTicker from "@/components/magicui/number-ticker";
 import Sparkles from "@/components/magicui/sparkles";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { bentoFeatures } from "@/data/bentoFeatures";
-import { heroStats, planningTimeline as timelineData } from "@/data/heroData";
+import { planningTimeline as timelineData } from "@/data/heroData";
 import {
   Clock,
   Search,
@@ -20,7 +17,6 @@ import {
   CreditCard,
   Plane,
   Zap,
-  Sparkles as SparklesIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 
@@ -56,18 +52,6 @@ function Hero() {
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16">
         <div className="text-center space-y-12">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-primary/20 text-primary border-primary/20 rounded-full border">
-              <SparklesIcon className="h-4 w-4" />
-              AI-Powered Trip Planning
-              <SparklesIcon className="h-4 w-4" />
-            </div>
-          </motion.div>
-
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -148,30 +132,6 @@ function Hero() {
                 <BentoCard key={idx} {...feature} />
               ))}
             </BentoGrid>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.6 }}
-            className="mt-16 p-8 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/5 "
-          >
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {heroStats.map((stat, index) => (
-                <div key={stat.label} className="text-center">
-                  <div className="text-3xl md:text-4xl font-bold text-primary mb-2">
-                    <NumberTicker
-                      value={stat.value}
-                      delay={0.5 + index * 0.2}
-                    />
-                    +
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {stat.label}
-                  </div>
-                </div>
-              ))}
-            </div>
           </motion.div>
         </div>
       </div>

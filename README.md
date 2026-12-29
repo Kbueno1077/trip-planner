@@ -2,6 +2,10 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+Set `OPENAI_API_KEY` in `.env.local` (or in the server environment for a deployment) to enable trip chat. Set `ARCJET_KEY` for per-IP limits on chat, itinerary generation, and place photos. The chat uses GPT-6 Luna through the OpenAI Responses API, so the key must belong to a project with access to that model.
+
+This demo saves generated itineraries in browser local storage without requiring sign-in. Demo Trips includes a ready-to-open Paris itinerary and any trips saved in that browser. Clearing site data removes saved trips.
+
 First, run the development server:
 
 ```bash

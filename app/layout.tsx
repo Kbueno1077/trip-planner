@@ -1,7 +1,6 @@
-import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Outfit } from "next/font/google";
-import { ConvexClientProvider } from "./ConvexClientProvider";
+import Provider from "./provider";
 import { GenerativeUIProvider } from "@front10/generative-ui";
 import "./globals.css";
 import { Toaster } from "sonner";
@@ -32,18 +31,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
-      <html lang="en">
-        <body
-          className={`${outfit.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
-        >
-          <Toaster />
-          <ConvexClientProvider>
-            {/* @ts-expect-error GenerativeUIProvider is not typed */}
-            <GenerativeUIProvider>{children}</GenerativeUIProvider>
-          </ConvexClientProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+    <html lang="en">
+      <body
+        className={`${outfit.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
+      >
+        <Toaster />
+        <Provider>
+          {/* @ts-expect-error GenerativeUIProvider is not typed */}
+          <GenerativeUIProvider>{children}</GenerativeUIProvider>
+        </Provider>
+      </body>
+    </html>
   );
 }

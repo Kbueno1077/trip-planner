@@ -7,24 +7,35 @@ import { useEffect, useState } from "react";
 
 interface HotelCardProps {
   hotel: Hotel;
+  loadPhoto?: boolean;
 }
 
-export function HotelCard({ hotel }: HotelCardProps) {
+export function HotelCard({ hotel, loadPhoto = true }: HotelCardProps) {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const getGooglePlaceDetails = async () => {
-    setIsLoading(true);
-    const response = await axios.post("/api/google-place-details", {
-      placeName: hotel.hotel_name,
-    });
-    setPhotoUrl(response.data.photo);
-    setIsLoading(false);
-  };
+  const placeName = hotel.hotel_name;
 
   useEffect(() => {
-    getGooglePlaceDetails();
-  }, []);
+    if (!loadPhoto) return;
+
+    const controller = new AbortController();
+    setIsLoading(true);
+    axios.post<{ photo: string | null }>(
+      "/api/google-place-details",
+      { placeName },
+      { signal: controller.signal },
+    )
+      .then((response) => setPhotoUrl(response.data.photo))
+      .catch(() => {
+        if (!controller.signal.aborted) setPhotoUrl(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [loadPhoto, placeName]);
 
   return (
     <div className="group bg-white border max-w-[300px] min-w-[260px] border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 hover:-translate-y-1 h-[400px] flex flex-col">

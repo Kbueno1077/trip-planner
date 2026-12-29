@@ -94,13 +94,6 @@ export const recentActivities = [
   },
 ];
 
-export const heroStats = [
-  { label: "Trips Planned", value: 12000 },
-  { label: "Happy Travelers", value: 8500 },
-  { label: "Countries", value: 195 },
-  { label: "Cities", value: 1200 },
-];
-
 export const heroFeatures = [
   {
     icon: "Plane",
