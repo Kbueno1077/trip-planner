@@ -35,7 +35,7 @@ function ChatBox() {
   const { tripDetails } = useTripDetailContext();
   const [input, setInput] = useState("");
 
-  const { messages, sendMessage, status } = useChat<ChatMessages>({
+  const { messages, sendMessage, status, error } = useChat<ChatMessages>({
     transport: new DefaultChatTransport({
       api: "/api/chat",
     }),
@@ -292,6 +292,12 @@ function ChatBox() {
             </div>
           )}
         </section>
+      )}
+
+      {error && (
+        <p role="alert" className="px-4 pb-3 text-sm text-red-700">
+          {error.message}
+        </p>
       )}
 
       <section>

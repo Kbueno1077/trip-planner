@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useTripDetailContext } from "@/context/TripDetailContext";
-import { TripPlan } from "@/types/trip_details";
+import { useSavedTrips, type SavedTrip } from "@/hooks/use-saved-trips";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -49,6 +49,7 @@ function FinalUI({
 }) {
   const router = useRouter();
   const { tripDetails, setTripDetails } = useTripDetailContext();
+  const { saveTrip } = useSavedTrips();
   const [isFinalLoading, setIsFinalLoading] = useState(false);
 
   const whenFinal = useCallback(async () => {
@@ -65,28 +66,24 @@ function FinalUI({
         }),
       });
 
-      const result = await response.json();
-      console.log("🚀 ~ FinalUI ~ result:", result);
+      const result: { trip_plan?: SavedTrip; message?: string } =
+        await response.json();
+      if (!response.ok || !result.trip_plan?.id) {
+        throw new Error(result.message ?? "Trip generation failed. Please try again.");
+      }
 
-      setTripDetails(result?.trip_plan);
-      setIsFinalLoading(false);
+      saveTrip(result.trip_plan);
+      setTripDetails(result.trip_plan);
     } catch (error: unknown) {
-      console.error("Error in final step:", error);
-      const errorMessage =
-        error && typeof error === "object" && "response" in error
-          ? (error as { response?: { data?: { message?: string } } }).response
-              ?.data?.message
-          : undefined;
-
       toast.error(
-        errorMessage ??
-          "Sorry, there was an error generating your final trip plan. Please try again.",
+        error instanceof Error
+          ? error.message
+          : "Trip generation failed. Please try again.",
       );
-      setIsFinalLoading(false);
     } finally {
       setIsFinalLoading(false);
     }
-  }, [messages, setTripDetails]);
+  }, [messages, saveTrip, setTripDetails]);
 
   const handleGenerateTrip = () => {
     if (onAction) {

@@ -1,19 +1,16 @@
 "use client";
 
 import { Marquee } from "@/components/magicui/marquee";
-import OrbitingCircles from "@/components/magicui/orbiting-circles";
 import { cn } from "@/lib/utils";
 import {
   Bell,
   Calendar,
-  Camera,
   DollarSign,
-  Hotel,
   MapPin,
   Plane,
   Share2,
+  Sparkles,
   Star,
-  Zap,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { destinations, recentActivities } from "./heroData";
@@ -105,51 +102,24 @@ export const bentoFeatures = [
   {
     Icon: Share2,
     name: "AI Integration",
-    description: "Connect with 100+ travel services and booking platforms.",
-    href: "/pricing",
-    cta: "View Integrations",
+    description: "Get follow-up questions to fill in your trip details.",
+    href: "/my-trips",
+    cta: "View Demo Trips",
     className: "col-span-3 lg:col-span-2",
     background: (
-      <div className="absolute right-2 top-4 h-[300px] w-full transition-all duration-300 ease-out [mask-image:linear-gradient(to_top,transparent_10%,#000_100%)] group-hover:scale-105">
-        <div className="relative flex items-center justify-center h-full">
-          <div className="relative">
-            <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
-              <Zap className="h-8 w-8 text-primary" />
-            </div>
-            <OrbitingCircles
-              className="size-[30px] border-none bg-transparent"
-              radius={60}
-              duration={20}
-            >
-              <Plane className="h-5 w-5 text-blue-500" />
-            </OrbitingCircles>
-            <OrbitingCircles
-              className="size-[30px] border-none bg-transparent"
-              radius={60}
-              duration={20}
-              delay={5}
-              reverse
-            >
-              <Hotel className="h-5 w-5 text-green-500" />
-            </OrbitingCircles>
-            <OrbitingCircles
-              className="size-[30px] border-none bg-transparent"
-              radius={60}
-              duration={20}
-              delay={10}
-            >
-              <Camera className="h-5 w-5 text-purple-500" />
-            </OrbitingCircles>
-            <OrbitingCircles
-              className="size-[30px] border-none bg-transparent"
-              radius={60}
-              duration={20}
-              delay={15}
-              reverse
-            >
-              <MapPin className="h-5 w-5 text-orange-500" />
-            </OrbitingCircles>
-          </div>
+      <div className="absolute inset-x-6 top-6 mx-auto max-w-sm rounded-lg border bg-background shadow-sm">
+        <div className="border-b px-4 py-3 text-left sm:px-5">
+          <p className="text-xs font-medium text-muted-foreground">Traveler</p>
+          <p className="mt-1 text-sm">
+            Five days in Paris from Miami. I’m mostly interested in museums.
+          </p>
+        </div>
+        <div className="rounded-b-lg bg-muted/60 px-4 py-3 text-left sm:px-5">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Sparkles aria-hidden="true" className="size-3.5" />
+            AI
+          </p>
+          <p className="mt-1 text-sm">How many people are traveling?</p>
         </div>
       </div>
     ),
